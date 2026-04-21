@@ -7,6 +7,28 @@ typealias CheckoutActionable = CheckoutSDK.Actionable
 typealias CheckoutPaymentSession = CheckoutComponentsSDK.PaymentSession
 typealias CheckoutCardMetadata = CheckoutComponentsSDK.CardMetadata
 
+@MainActor
+final class DynamicHeightHostingController<Content: SwiftUI.View>: UIHostingController<Content> {
+    var onHeightChanged: ((CGFloat) -> Void)?
+    private var lastHeight: CGFloat = 0
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateHeight()
+    }
+
+    func updateHeight() {
+        // Ask for the ideal height given the current width
+        let targetSize = sizeThatFits(in: CGSize(width: view.bounds.width, height: UIView.layoutFittingCompressedSize.height))
+
+        // Ensure we have a sane height and it has actually changed
+        if targetSize.height != lastHeight && targetSize.height > 0 && targetSize.height < 2000 {
+            lastHeight = targetSize.height
+            onHeightChanged?(targetSize.height)
+        }
+    }
+}
+
 enum CheckoutFlutterBridgeConstants {
     static let channelName = "checkout_bridge"
     static let cardViewType = "flow_card_view"

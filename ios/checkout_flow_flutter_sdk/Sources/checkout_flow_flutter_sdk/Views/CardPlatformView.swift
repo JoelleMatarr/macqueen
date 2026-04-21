@@ -3,6 +3,7 @@ import Flutter
 import SwiftUI
 import UIKit
 
+
 final class CardPlatformView: NSObject, FlutterPlatformView {
     private let channel: FlutterMethodChannel
     private let args: [String: Any]
@@ -113,6 +114,10 @@ final class CardPlatformView: NSObject, FlutterPlatformView {
             },
             onChange: { [weak self] component in
                 self?.sendValidationState(isValid: component.isValid)
+                // Force height check when something changes in the component
+                Task { @MainActor in
+                    (self?.hostingController as? DynamicHeightHostingController<AnyView>)?.updateHeight()
+                }
             },
             onCardBinChanged: { [weak self] metadata in
                 self?.sendCardBinChanged(metadata)
@@ -184,30 +189,33 @@ final class CardPlatformView: NSObject, FlutterPlatformView {
     }
 
     @MainActor
-    private func embedSwiftUIView(_ view: AnyView) {
-        let hostingController = UIHostingController(rootView: view)
-        hostingController.view.backgroundColor = .clear
-        hostingController.view.translatesAutoresizingMaskIntoConstraints = false
+private func embedSwiftUIView(_ view: AnyView) {
+    // 1. Force the content to pin to the TOP and never expand its own frame to fill center
+    let alignedView = AnyView(
+        view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    )
+    
+    let hostingController = DynamicHeightHostingController(rootView: alignedView)
+    hostingController.view.backgroundColor = .clear
 
-        // Important: Improve layout behavior
-        hostingController.view.setContentHuggingPriority(.required, for: .vertical)
-        hostingController.view.setContentCompressionResistancePriority(.required, for: .vertical)
-
-        // Container setup
-        containerView.clipsToBounds = true
-        containerView.addSubview(hostingController.view)
-
-        self.hostingController = hostingController
-
-        NSLayoutConstraint.activate([
-            hostingController.view.topAnchor.constraint(equalTo: containerView.topAnchor),
-            hostingController.view.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
-            hostingController.view.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
-            hostingController.view.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
-        ])
-
-        containerView.layoutIfNeeded()
+    hostingController.onHeightChanged = { [weak self] height in
+        self?.sendHeightChanged(height)
     }
+
+    containerView.addSubview(hostingController.view)
+    hostingController.view.translatesAutoresizingMaskIntoConstraints = false
+    
+    // 2. We ONLY pin Top, Leading, and Trailing. 
+    // Do NOT pin the bottom strictly to the containerView if you want it to grow naturally.
+    NSLayoutConstraint.activate([
+        hostingController.view.topAnchor.constraint(equalTo: containerView.topAnchor),
+        hostingController.view.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
+        hostingController.view.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+        hostingController.view.heightAnchor.constraint(greaterThanOrEqualToConstant: 10)
+    ])
+
+    self.hostingController = hostingController
+}
 
     // MARK: - Flutter channel senders
 
@@ -241,7 +249,11 @@ final class CardPlatformView: NSObject, FlutterPlatformView {
     }
 
     private func sendPaymentSuccess(_ paymentId: String) {
-        invokeMethod("paymentSuccess", arguments: paymentId)
+        invokeMethod("paymentSuccess", arguments: ["paymentId": paymentId])
+    }
+
+    private func sendHeightChanged(_ height: CGFloat) {
+        invokeMethod("heightChanged", arguments: ["height": height])
     }
 
     private func sendCheckoutError(_ error: CheckoutSDK.Error, defaultCode: String) {

@@ -33,57 +33,15 @@ import 'package:flutter/material.dart';
 ///   child: Text('Pay'),
 /// )
 /// ```
-class CheckoutFlowCardView extends StatefulWidget {
-  /// Payment configuration for the card component
+/// 
+ class CheckoutFlowCardView extends StatefulWidget {
   final PaymentConfig paymentConfig;
-
-  /// Card component display configuration
   final CardConfig cardConfig;
-
-  /// Callback when the card view is fully rendered and ready for input
-  final Function()? onReady;
-
-  /// Callback when validation state changes (true = valid, false = invalid)
-  final Function(bool)? onValidInput;
-
-  /// Callback when card is successfully tokenized
-  final Function(CardTokenResult)? onCardTokenized;
-
-  /// Callback when card bin is changed
-  final Function(CardMetadata)? onCardBinChanged;
-
-  /// Callback when payment succeeds
-  final Function(PaymentSuccessResult)? onPaymentSuccess;
-
-  /// Callback when session data is ready for backend submission
-  final Function(String)? onSessionData;
-
-  /// Callback when any payment error occurs
-  final Function(PaymentErrorResult)? onError;
-
-  /// Callback when the card view height changes
-  final Function(double)? onHeightChanged;
-
-  /// Custom loader widget to show while card is initializing
-  /// Defaults to CircularProgressIndicator if not provided
-  final Widget? loader;
-
-  final double height;
 
   const CheckoutFlowCardView({
     super.key,
     required this.paymentConfig,
     this.cardConfig = const CardConfig(),
-    this.onReady,
-    this.onValidInput,
-    this.onCardTokenized,
-    this.onCardBinChanged,
-    this.onPaymentSuccess,
-    this.onSessionData,
-    this.onError,
-    this.onHeightChanged,
-    this.loader,
-    this.height = 350,
   });
 
   @override
@@ -91,128 +49,39 @@ class CheckoutFlowCardView extends StatefulWidget {
 }
 
 class _CheckoutFlowCardViewState extends State<CheckoutFlowCardView> {
+  final PaymentBridge _bridge = PaymentBridge();
+  static final GlobalKey _nativeKey = GlobalKey(); 
+  
+  double _height = 180.0; 
   bool _isReady = false;
-  bool _isFailed = false;
-  late double _height;
-  final PaymentBridge _paymentBridge = PaymentBridge();
 
   @override
   void initState() {
     super.initState();
-    _height = widget.height;
-    _paymentBridge.initialize();
-    _setupCallbacks();
-  }
-
-  void _setupCallbacks() {
-    // Card ready event
-    _paymentBridge.onCardReady = () {
-      if (mounted) {
-        setState(() {
-          _isReady = true;
-        });
-        widget.onReady?.call();
+    _bridge.initialize();
+    _bridge.onHeightChanged = (h) {
+      if (mounted && h > 0) {
+        // We use a slight delay or curve to make the expansion feel natural
+        setState(() => _height = h);
       }
     };
-
-    // Validation changes
-    if (widget.onValidInput != null) {
-      _paymentBridge.onValidationChanged = (isValid) {
-        if (mounted) {
-          widget.onValidInput?.call(isValid);
-        }
-      };
-    }
-
-    // Card tokenized
-    if (widget.onCardTokenized != null) {
-      _paymentBridge.onCardTokenized = (result) {
-        if (mounted) {
-          widget.onCardTokenized?.call(result);
-        }
-      };
-    }
-
-    // Card bin changed
-    if (widget.onCardBinChanged != null) {
-      _paymentBridge.onCardBinChanged = (bin) {
-        if (mounted) {
-          widget.onCardBinChanged?.call(bin);
-        }
-      };
-    }
-
-    // Payment success
-    if (widget.onPaymentSuccess != null) {
-      _paymentBridge.onPaymentSuccess = (result) {
-        if (mounted) {
-          widget.onPaymentSuccess?.call(result);
-        }
-      };
-    }
-
-    // Session data ready
-    if (widget.onSessionData != null) {
-      _paymentBridge.onSessionData = (sessionData) {
-        if (mounted) {
-          widget.onSessionData?.call(sessionData);
-        }
-      };
-    }
-
-    // Payment error
-    if (widget.onError != null) {
-      _paymentBridge.onPaymentError = (error) {
-        if (mounted) {
-          setState(() {
-            _isFailed = true;
-          });
-          widget.onError?.call(error);
-        }
-      };
-    }
-
-    // Height changes
-    _paymentBridge.onHeightChanged = (height) {
-      if (mounted) {
-        // setState(() {
-        //   _height = height;
-        // });
-
-        widget.onHeightChanged?.call(_height);
-      }
-    };
-  }
-
-  @override
-  void dispose() {
-    // Note: We don't clear callbacks here as PaymentBridge is a singleton
-    // and may be used elsewhere. Callbacks will be cleared when needed.
-    super.dispose();
+    _bridge.onCardReady = () => setState(() => _isReady = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Card is ready, show the native view
-    return Stack(
-      alignment: Alignment.topCenter,
-      children: [
-        RepaintBoundary(
-          child: SizedBox(
-            height: _height,
-            child: CardNativeView(
-              paymentConfig: widget.paymentConfig,
-              cardConfig: widget.cardConfig,
-            ),
-          ),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.linear, // Linear is better for keeping sync with native expansion
+      height: _height,
+      alignment: Alignment.topCenter, // CRITICAL: Keeps the top fixed
+      child: RepaintBoundary(
+        child: CardNativeView(
+          key: _nativeKey,
+          paymentConfig: widget.paymentConfig,
+          cardConfig: widget.cardConfig,
         ),
-
-        if (_isFailed)
-          SizedBox.shrink()
-        // Loader
-        else if (!_isReady && widget.loader != null)
-          widget.loader!,
-      ],
+      ),
     );
   }
 }

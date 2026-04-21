@@ -217,9 +217,9 @@ channel.invokeMethod("paymentSuccess", arguments: paymentId)
 ```dart
 // Create payment configuration
 final config = PaymentConfig(
-  paymentSessionId: "ps_xxx",
-  paymentSessionSecret: "pss_xxx",
-  publicKey: "pk_sbox_xxx",
+  paymentSessionId: "ps_3CczLPFcLZcz9KDSL2igTP3F4Kg",
+  paymentSessionSecret: "pss_2328c704-aeb6-4ce7-ab1a-cbb50c3ab60f",
+  publicKey: "pk_sbox_zxmkbjyj4ec7liyyup23gjfsga#",
   environment: PaymentEnvironment.sandbox,
   appearance: AppearanceConfig(
     borderRadius: 8,

@@ -100,14 +100,14 @@ class _CheckoutFlowGooglePayViewState extends State<CheckoutFlowGooglePayView> {
 
   void _setupCallbacks() {
     // Google Pay ready event
-    _paymentBridge.onGooglePayReady = () {
-      if (mounted) {
-        setState(() {
-          _isReady = true;
-        });
-        widget.onReady?.call();
-      }
-    };
+    // _paymentBridge.onGooglePayReady = () {
+    //   if (mounted) {
+    //     setState(() {
+    //       _isReady = true;
+    //     });
+    //     widget.onReady?.call();
+    //   }
+    // };
 
     _paymentBridge.onCardTokenized = (result) {
       if (mounted) widget.onCardTokenized?.call(result);
@@ -121,13 +121,13 @@ class _CheckoutFlowGooglePayViewState extends State<CheckoutFlowGooglePayView> {
       if (mounted) widget.onSessionData?.call(sessionData);
     };
 
-    _paymentBridge.onSubmitted = () {
-      if (mounted) widget.onSubmitted?.call();
-    };
+    // _paymentBridge.onSubmitted = () {
+    //   if (mounted) widget.onSubmitted?.call();
+    // };
 
-    _paymentBridge.onDismissed = () {
-      if (mounted) widget.onDismissed?.call();
-    };
+    // _paymentBridge.onDismissed = () {
+    //   if (mounted) widget.onDismissed?.call();
+    // };
 
     // Error callback handles unavailability - SDK sends GOOGLEPAY_UNAVAILABLE error
     _paymentBridge.onPaymentError = (error) {

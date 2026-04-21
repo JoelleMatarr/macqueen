@@ -19,7 +19,7 @@ import 'package:checkout_flow_flutter_sdk/checkout_flow_flutter_sdk.dart';
 
 CheckoutFlowGooglePayView(
   paymentConfig: PaymentConfig(
-    publicKey: 'pk_test_...',
+    publicKey: 'pk_sbox_zxmkbjyj4ec7liyyup23gjfsga#',
     environment: Environment.sandbox,
     paymentSessionID: sessionId,
     paymentSessionSecret: sessionSecret,

@@ -138,14 +138,14 @@ class _CheckoutFlowApplePayViewState extends State<CheckoutFlowApplePayView> {
 
   void _setupCallbacks() {
     // Apple Pay ready event
-    _paymentBridge.onApplePayReady = () {
-      if (mounted) {
-        setState(() {
-          _isReady = true;
-        });
-        widget.onReady?.call();
-      }
-    };
+    // _paymentBridge.onApplePayReady = () {
+    //   if (mounted) {
+    //     setState(() {
+    //       _isReady = true;
+    //     });
+    //     widget.onReady?.call();
+    //   }
+    // };
 
     _paymentBridge.onCardTokenized = (result) {
       if (mounted) widget.onCardTokenized?.call(result);
@@ -159,13 +159,13 @@ class _CheckoutFlowApplePayViewState extends State<CheckoutFlowApplePayView> {
       if (mounted) widget.onSessionData?.call(sessionData);
     };
 
-    _paymentBridge.onSubmitted = () {
-      if (mounted) widget.onSubmitted?.call();
-    };
+    // _paymentBridge.onSubmitted = () {
+    //   if (mounted) widget.onSubmitted?.call();
+    // };
 
-    _paymentBridge.onDismissed = () {
-      if (mounted) widget.onDismissed?.call();
-    };
+    // _paymentBridge.onDismissed = () {
+    //   if (mounted) widget.onDismissed?.call();
+    // };
 
     // Error callback handles all native errors and user cancellation.
     _paymentBridge.onPaymentError = (error) {

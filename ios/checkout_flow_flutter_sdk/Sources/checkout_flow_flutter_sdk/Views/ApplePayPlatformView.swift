@@ -205,13 +205,36 @@ final class ApplePayPlatformView: NSObject, FlutterPlatformView {
 
     @MainActor
     private func embedSwiftUIView(_ view: AnyView) {
-        let hostingController = UIHostingController(rootView: view)
+        let hostingController = DynamicHeightHostingController(rootView: view)
         hostingController.view.backgroundColor = .clear
-        hostingController.view.frame = containerView.bounds
-        hostingController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 
+        hostingController.onHeightChanged = { [weak self] height in
+            self?.sendHeightChanged(height)
+        }
+
+        // Container setup
+        containerView.clipsToBounds = false
         containerView.addSubview(hostingController.view)
+
+        hostingController.view.translatesAutoresizingMaskIntoConstraints = false
+        hostingController.view.clipsToBounds = false
+
+        // Pin all four sides but give the bottom anchor a lower priority.
+        let bottomAnchor = hostingController.view.bottomAnchor.constraint(equalTo: containerView.bottomAnchor)
+        bottomAnchor.priority = .defaultHigh
+        
+        NSLayoutConstraint.activate([
+            hostingController.view.topAnchor.constraint(equalTo: containerView.topAnchor),
+            bottomAnchor,
+            hostingController.view.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
+            hostingController.view.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
+        ])
+
         self.hostingController = hostingController
+    }
+
+    private func sendHeightChanged(_ height: CGFloat) {
+        invokeMethod("heightChanged", arguments: ["height": height])
     }
 
     private func sendTokenizationResult(_ tokenDetails: CheckoutSDK.TokenDetails) {
